@@ -29,6 +29,9 @@ case "$2" in
 		"$init" enabled >/dev/null 2>&1 && autostart=1
 		json_add_boolean running "$running"
 		json_add_boolean autostart "$autostart"
+		package=$(apk list --installed tg-ws-proxy-go 2>/dev/null)
+		package=${package%% *}
+		json_add_string version "${package#tg-ws-proxy-go-}"
 		;;
 	logs)
 		# procd tags captured output with the executable name and PID.

@@ -9,7 +9,7 @@ setup() {
     cat > "$FIXTURE/jshn.sh" <<'MOCK'
 json_init() { result=; }
 json_add_boolean() { result="$result$1=$2 "; }
-json_add_string() { result="$2"; }
+json_add_string() { result="$result$2"; }
 json_load() {
     case "$1" in
         '{"action":"'*\"\}) requested=${1#*:\"}; requested=${requested%\"\}} ;;
@@ -33,16 +33,21 @@ MOCK
 #!/bin/sh
 printf '%s\n' 'other[1]: unrelated tg-ws-proxy-go[1]: message' 'tg-ws-proxy-go[25]: connected' | grep "$2"
 MOCK
-    chmod +x "$FIXTURE/init" "$FIXTURE/logread"
+    cat > "$FIXTURE/apk" <<'MOCK'
+#!/bin/sh
+[ "$*" = 'list --installed tg-ws-proxy-go' ] || exit 1
+printf '%s\n' 'tg-ws-proxy-go-0.1.0_rc7-r1 aarch64_cortex-a53 {feeds/base/tg-ws-proxy-go} (MIT) [installed]'
+MOCK
+    chmod +x "$FIXTURE/init" "$FIXTURE/logread" "$FIXTURE/apk"
 }
 
 @test "RPC status separates process state from autostart" {
     run env RUNNING=1 sh "$RPC" call status
     [ "$status" -eq 0 ]
-    [ "$output" = "running=1 autostart=0 " ]
+    [ "$output" = "running=1 autostart=0 0.1.0_rc7-r1" ]
     run env AUTOSTART=1 sh "$RPC" call status
     [ "$status" -eq 0 ]
-    [ "$output" = "running=0 autostart=1 " ]
+    [ "$output" = "running=0 autostart=1 0.1.0_rc7-r1" ]
 }
 
 @test "autostart actions do not control the current process" {

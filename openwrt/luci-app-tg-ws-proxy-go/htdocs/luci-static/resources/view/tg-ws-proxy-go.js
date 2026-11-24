@@ -34,8 +34,9 @@ return view.extend({
 		section.tab('routing', _('Routing'));
 		section.tab('log', _('System log'));
 
-		const running = E('strong', {}, _('Checking…'));
-		const autostart = E('strong', {}, _('Checking…'));
+		const version = E('span', {}, _('Checking…'));
+		const running = E('span', {}, _('Checking…'));
+		const autostart = E('span', {}, _('Checking…'));
 		const output = E('pre', { style: 'max-height: 25em; overflow: auto; white-space: pre-wrap' });
 		const writable = L.hasViewPermission() === true;
 		const buttons = [];
@@ -49,11 +50,12 @@ return view.extend({
 				state = await status();
 				if (typeof state.running !== 'boolean' || typeof state.autostart !== 'boolean')
 					throw new Error(_('Invalid service status.'));
+				version.textContent = state.version || _('Unavailable');
 				running.textContent = state.running ? _('Running') : _('Stopped');
 				autostart.textContent = state.autostart ? _('Enabled') : _('Disabled');
 			} catch (error) {
 				state = null;
-				running.textContent = autostart.textContent = _('Unavailable');
+				version.textContent = running.textContent = autostart.textContent = _('Unavailable');
 			}
 			updateButtons();
 		};
@@ -79,14 +81,34 @@ return view.extend({
 			buttons.push({ element, available });
 			return element;
 		};
+		const information = E('table', {
+			class: 'table',
+			style: 'width:100%;max-width:32rem;table-layout:fixed;margin-bottom:1em'
+		}, E('tbody', {}, [
+			[ _('Version'), version ],
+			[ _('Status'), running ],
+			[ _('Autostart'), autostart ]
+		].map(([ label, value ]) => E('tr', { class: 'tr' }, [
+			E('th', { class: 'td', scope: 'row', style: 'width:40%;text-align:left;font-weight:normal' }, label),
+			E('td', { class: 'td', style: 'overflow-wrap:anywhere' }, value)
+		]))));
+		const actionRow = (label, actions) => E('div', {
+			role: 'group',
+			'aria-label': label,
+			style: 'display:flex;flex-wrap:wrap;align-items:center;gap:.5em 1em;margin:.75em 0'
+		}, [
+			E('span', { style: 'min-width:5em' }, label),
+			E('div', { style: 'display:flex;flex-wrap:wrap;gap:.5em' }, actions)
+		]);
 		const controls = E('div', { class: 'cbi-section' }, [
-			E('p', {}, [ _('Service'), ': ', running, ' ',
-				control('start', _('Start'), 'action', s => !s.running), ' ',
-				control('stop', _('Stop'), 'negative', s => s.running), ' ',
-				control('restart', _('Restart'), 'action', s => s.running) ]),
-			E('p', {}, [ _('Autostart'), ': ', autostart, ' ',
-				control('enable', _('Enable autostart'), 'positive', s => !s.autostart), ' ',
-				control('disable', _('Disable autostart'), 'negative', s => s.autostart) ])
+			information,
+			actionRow(_('Autostart'), [
+				control('enable', _('Enable'), 'positive', s => !s.autostart),
+				control('disable', _('Disable'), 'negative', s => s.autostart) ]),
+			actionRow(_('Service'), [
+				control('start', _('Start'), 'action', s => !s.running),
+				control('restart', _('Restart'), 'action', s => s.running),
+				control('stop', _('Stop'), 'negative', s => s.running) ])
 		]);
 		let o = section.taboption('general', form.ListValue, 'mode', _('Proxy mode'));
 		o.value('socks5', 'SOCKS5');
