@@ -1,8 +1,9 @@
 # Go build outputs
-/tg-ws-proxy
 /build/
 /coverage.out
-/.gocache/
+
+# Local configuration
+/.env
 
 # IDE
 .vscode/
@@ -14,24 +15,3 @@
 Thumbs.db
 Desktop.ini
 .DS_Store
-
-# local dev
-.env
-/.dev-state/
-
-# Project-specific (not for the repo)
-scan_ips.py
-scan.txt
-AyuGramDesktop-dev/
-tweb-master/
-/icon.icns
-README_ROUTER_GO.md
-build.log
-cover.out
-logs.txt
-refs/
-/refs/flowseal-tg-ws-proxy/
-rust_clone/
-tg-ws-proxy-src/
-coverage/
-.kcov*

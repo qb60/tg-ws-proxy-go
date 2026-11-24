@@ -1,8 +1,8 @@
 SHELL := /bin/sh
 
 BIN := tg-ws-proxy
-LOCAL_BIN := ./$(BIN)
-GO_LOCAL_CACHE := $(CURDIR)/.gocache
+LOCAL_BIN := build/$(BIN)
+GO_LOCAL_CACHE := $(CURDIR)/build/.gocache
 comma := ,
 BATS ?= bats
 BATS_FLAGS ?= --print-output-on-failure
@@ -45,7 +45,7 @@ BIN_FLAGS = \
 
 help:
 	@printf '%s\n' \
-		'make build        - build fresh local ./$(BIN)' \
+		'make build        - build $(LOCAL_BIN)' \
 		'make run          - build and run the local binary' \
 		'make run PPROF_ADDR=127.0.0.1:6060 - run binary with pprof enabled' \
 		'make profile-pprof PPROF_ADDR=127.0.0.1:6060 STEPS=3 LABELS=baseline,load,after_restart - capture and compare pprof steps' \
@@ -57,7 +57,7 @@ help:
 		'make socks5-auth-cf-first-bin - run binary directly with SOCKS5 auth from .env, CF first and balance on' \
 		'make link-socks5-auth - print tg://socks link with auth' \
 		'make link-socks5-noauth - print tg://socks link without auth' \
-		'make test-go      - go test ./...' \
+		'make test-go      - go -C src test ./...' \
 		'make test-go-leak - run Go tests with goleak checks enabled' \
 		'make test-go-compile - compile Go packages and tests without running test cases' \
 		'make test-shell   - run bats tests from ./test' \
@@ -75,7 +75,8 @@ help:
 		'make run MODE=socks5 PORT=1081 USERNAME=alice PASSWORD=secret VERBOSE=1'
 
 build:
-	go build -o $(LOCAL_BIN) ./cmd/tg-ws-proxy/
+	mkdir -p "$(dir $(LOCAL_BIN))"
+	go -C src build -o "$(abspath $(LOCAL_BIN))" ./cmd/tg-ws-proxy
 
 run: build
 	$(LOCAL_BIN) $(BIN_FLAGS)
@@ -126,13 +127,13 @@ link-socks5-noauth:
 test: test-go test-shell
 
 test-go:
-	go test ./...
+	go -C src test ./...
 
 test-go-leak:
-	GOCACHE=$(GO_LOCAL_CACHE) go test ./cmd/tg-ws-proxy ./internal/...
+	GOCACHE="$(GO_LOCAL_CACHE)" go -C src test ./cmd/tg-ws-proxy ./internal/...
 
 test-go-compile:
-	GOCACHE=$(GO_LOCAL_CACHE) go test -run TestNonExistent ./...
+	GOCACHE="$(GO_LOCAL_CACHE)" go -C src test -run TestNonExistent ./...
 
 test-shell:
 	$(BATS) $(BATS_FLAGS) test
@@ -166,4 +167,4 @@ install-git-hooks:
 	@printf '%s\n' 'Installed local git hooks: pre-commit will run make test'
 
 clean:
-	rm -f $(BIN)
+	rm -f $(LOCAL_BIN)

@@ -29,7 +29,7 @@ for package in tg-ws-proxy-go luci-app-tg-ws-proxy-go; do
 done
 cp "$repo/LICENSE" package/tg-ws-proxy-go/LICENSE
 install -Dm0644 "$repo/LICENSE" package/luci-app-tg-ws-proxy-go/root/usr/share/licenses/luci-app-tg-ws-proxy-go/LICENSE
-(cd "$repo" && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o "$sdk/package/tg-ws-proxy-go/files/tg-ws-proxy-go" ./cmd/tg-ws-proxy)
+CGO_ENABLED=0 GOOS=linux go -C "$repo/src" build -trimpath -ldflags="-s -w" -o "$sdk/package/tg-ws-proxy-go/files/tg-ws-proxy-go" ./cmd/tg-ws-proxy
 file package/tg-ws-proxy-go/files/tg-ws-proxy-go
 sed -n '/^src-git .* base /p; /^src-git packages /p; /^src-git luci /p' feeds.conf.default > feeds.conf
 if [[ "${TG_OPENWRT_FEEDS_READY:-0}" != 1 ]]; then
