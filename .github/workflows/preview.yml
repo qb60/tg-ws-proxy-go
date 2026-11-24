@@ -152,6 +152,7 @@ jobs:
           cp build/tg-ws-proxy-freebsd-amd64 "$target_dir/"
           cp build/tg-ws-proxy-openwrt "$target_dir/"
           cp build/tg-ws-proxy-go.sh "$target_dir/"
+          cp LICENSE "$target_dir/"
 
           cat > "$target_dir/manifest.json" <<EOF
           {

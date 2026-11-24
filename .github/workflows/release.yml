@@ -47,8 +47,15 @@ jobs:
       - name: run shell tests
         run: make test-shell
 
+  openwrt-packages:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/openwrt-packages.yml
+    with:
+      release_tag: ${{ github.ref_name }}
+
   build-and-release:
-    needs: [go-tests, shell-tests]
+    needs: [go-tests, shell-tests, openwrt-packages]
     runs-on: ubuntu-latest
     env:
       CGO_ENABLED: 0
@@ -87,6 +94,12 @@ jobs:
       - name: build standalone manager script
         run: sh ./scripts/build-manager-standalone.sh build/tg-ws-proxy-go.sh
 
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53
+        with:
+          pattern: openwrt-*
+          path: build/openwrt
+          merge-multiple: true
+
       - name: publish release
         uses: softprops/action-gh-release@v2
         with:
@@ -108,6 +121,9 @@ jobs:
             build/tg-ws-proxy-freebsd-arm64
             build/tg-ws-proxy-openwrt
             build/tg-ws-proxy-go.sh
+            build/openwrt/*.apk
+            build/openwrt/SHA256SUMS-*
+            LICENSE
 
   upload-darwin-universal:
     needs: build-and-release

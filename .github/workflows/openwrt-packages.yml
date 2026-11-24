@@ -1,0 +1,59 @@
+name: OpenWrt packages
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        default: v0.0.0
+
+permissions:
+  contents: read
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      matrix:
+        include:
+          - version: "25.12.5"
+            target: mediatek/filogic
+            arch: aarch64_cortex-a53
+            goarch: arm64
+            sdk: openwrt-sdk-25.12.5-mediatek-filogic_gcc-14.3.0_musl.Linux-x86_64.tar.zst
+            sha256: ff4a38a397caa2cfe1c39e18f84ddede14878221b3593c3f2c4cfe24e3ec4c25
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@4a3601121dd01d1626a1e23e37211e3254c1c06c
+        with:
+          go-version-file: go.mod
+      - name: Install SDK prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gawk libncurses-dev rsync zstd
+      - name: Check LuCI and shell syntax
+        run: |
+          node --check openwrt/luci-app-tg-ws-proxy-go/htdocs/luci-static/resources/view/tg-ws-proxy-go.js
+          sh -n install.sh
+          sh -n openwrt/tg-ws-proxy-go/files/service.init
+          sh -n openwrt/luci-app-tg-ws-proxy-go/root/usr/libexec/rpcd/luci.tg-ws-proxy-go
+      - name: Build and inspect packages
+        env:
+          OPENWRT_VERSION: ${{ matrix.version }}
+          OPENWRT_TARGET: ${{ matrix.target }}
+          OPENWRT_ARCH: ${{ matrix.arch }}
+          OPENWRT_SDK_ARCHIVE: ${{ matrix.sdk }}
+          OPENWRT_SDK_SHA256: ${{ matrix.sha256 }}
+          GOARCH: ${{ matrix.goarch }}
+          TG_RELEASE_TAG: ${{ inputs.release_tag || 'v0.0.0' }}
+        run: scripts/build-openwrt-packages.sh build/openwrt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: openwrt-${{ matrix.version }}-${{ matrix.arch }}
+          path: build/openwrt/
+          if-no-files-found: error
