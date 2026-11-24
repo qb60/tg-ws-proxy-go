@@ -122,6 +122,22 @@ return view.extend({
 		o.retain = true;
 		o.depends('mode', 'mtproto');
 		o.validate = (id, value) => validSecret(value) || _('Enter a valid hexadecimal MTProto secret.');
+		o.renderWidget = function(id, index, value) {
+			const field = form.Value.prototype.renderWidget.call(this, id, index, value);
+			field.querySelector('.control-group').appendChild(E('button', {
+				type: 'button',
+				class: 'cbi-button cbi-button-action',
+				disabled: writable ? null : '',
+				click: () => {
+					const bytes = crypto.getRandomValues(new Uint8Array(16));
+					const secret = 'dd' + Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+					const widget = this.getUIElement(id);
+					widget.setValue(secret);
+					widget.triggerValidation();
+				}
+			}, _('Generate')));
+			return field;
+		};
 
 		o = section.taboption('general', form.Value, 'link_ip', _('MTProto public IP'));
 		o.datatype = 'ipaddr';
