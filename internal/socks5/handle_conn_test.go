@@ -3,6 +3,7 @@ package socks5
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"log"
 	"net"
@@ -796,5 +797,52 @@ func TestHandleConnCFPreferredBeforeTelegramWS(t *testing.T) {
 	want := []string{"cf", "ws", "tcp"}
 	if !reflect.DeepEqual(order, want) {
 		t.Fatalf("unexpected fallback order with CF preferred: got %v want %v", order, want)
+	}
+}
+
+func TestHandleConnCFPreferredRelaysWebSocketData(t *testing.T) {
+	cfg := config.Default()
+	cfg.UseCFProxy, cfg.UseCFProxyFirst = true, true
+	cfg.CFDomains = config.BuiltinCFDomains()
+	srv := NewServer(cfg, log.New(io.Discard, "", 0))
+	ws, peer := net.Pipe()
+	defer ws.Close()
+	defer peer.Close()
+	_ = peer.SetDeadline(time.Now().Add(2 * time.Second))
+	var targets []string
+	srv.wsDialFunc = func(_ context.Context, _ config.Config, target, _ string) (*wsbridge.Client, error) {
+		targets = append(targets, target)
+		return wsbridge.NewClient(ws), nil
+	}
+
+	peerErr := make(chan error, 1)
+	go func() {
+		// Consume the 64-byte init frame and return a binary frame.
+		frame := make([]byte, 2+4+64)
+		if _, err := io.ReadFull(peer, frame); err != nil {
+			peerErr <- err
+			return
+		}
+		if frame[0] != 0x82 || frame[1] != 0xc0 {
+			peerErr <- errors.New("invalid masked init frame")
+			return
+		}
+		_, err := peer.Write([]byte{0x82, 0x02, 'o', 'k'})
+		peerErr <- err
+	}()
+
+	init := makeMTProtoInitPacket(t, mtproto.ProtoIntermediate, 2)
+	runHandleConnFlow(t, srv, ipv4ConnectRequest(testIPv4DC2, 443), init, nil, func(client net.Conn) {
+		_ = client.SetReadDeadline(time.Now().Add(2 * time.Second))
+		var got [2]byte
+		if _, err := io.ReadFull(client, got[:]); err != nil || string(got[:]) != "ok" {
+			t.Fatalf("SOCKS5 received %q, %v; want WebSocket response", got, err)
+		}
+	})
+	if err := <-peerErr; err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"kws2." + cfg.CFDomains[0]}; !reflect.DeepEqual(targets, want) {
+		t.Fatalf("dial targets = %q; want %q", targets, want)
 	}
 }

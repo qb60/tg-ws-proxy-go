@@ -78,12 +78,12 @@ func runHandshakeClientWithConfig(t *testing.T, cfg config.Config, greeting []by
 	return requestOut, err
 }
 
-func runHandleConnFlow(t *testing.T, srv *Server, connectReq []byte, init []byte, assertReply func([]byte)) {
+func runHandleConnFlow(t *testing.T, srv *Server, connectReq []byte, init []byte, assertReply func([]byte), afterInit ...func(net.Conn)) {
 	t.Helper()
-	runHandleConnFlowWithAuth(t, srv, connectReq, init, "", "", assertReply)
+	runHandleConnFlowWithAuth(t, srv, connectReq, init, "", "", assertReply, afterInit...)
 }
 
-func runHandleConnFlowWithAuth(t *testing.T, srv *Server, connectReq []byte, init []byte, username string, password string, assertReply func([]byte)) {
+func runHandleConnFlowWithAuth(t *testing.T, srv *Server, connectReq []byte, init []byte, username string, password string, assertReply func([]byte), afterInit ...func(net.Conn)) {
 	t.Helper()
 
 	clientConn, serverConn := net.Pipe()
@@ -145,6 +145,9 @@ func runHandleConnFlowWithAuth(t *testing.T, srv *Server, connectReq []byte, ini
 		if _, err := clientConn.Write(init); err != nil {
 			t.Fatalf("failed to send init packet: %v", err)
 		}
+	}
+	for _, check := range afterInit {
+		check(clientConn)
 	}
 
 	_ = clientConn.Close()
