@@ -248,6 +248,20 @@ func TestParseArgsMTProtoRejectsBadSecret(t *testing.T) {
 	}
 }
 
+func TestParseArgsDoesNotExposeMalformedSecrets(t *testing.T) {
+	const private = "private-credential"
+	for _, args := range [][]string{
+		{"--mode", "mtproto", "--secret", private},
+		{"--mtproto-proxy", "example.net:443:" + private},
+		{"--mtproto-proxy", private},
+	} {
+		_, err := parseArgs(args)
+		if err == nil || strings.Contains(err.Error(), private) {
+			t.Fatal("expected an error without credential contents")
+		}
+	}
+}
+
 func TestParseArgsRejectsUnknownMode(t *testing.T) {
 	if _, err := parseArgs([]string{"--mode", "foobar"}); err == nil {
 		t.Fatal("expected error for unknown mode")

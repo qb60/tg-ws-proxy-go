@@ -49,18 +49,23 @@ func (f *mtproxyFlags) Set(value string) error {
 // splitn is enough here because host is expected to be ipv4 or hostname.
 func parseMtproxyFlag(s string) (config.UpstreamProxy, error) {
 	parts := strings.SplitN(s, ":", 3)
-	if len(parts) != 3 {
-		return config.UpstreamProxy{}, fmt.Errorf("expected HOST:PORT:SECRET, got %q", s)
+	if len(parts) != 3 || parts[0] == "" {
+		return config.UpstreamProxy{}, errors.New("expected HOST:PORT:SECRET")
 	}
 	host, portStr, secret := parts[0], parts[1], parts[2]
 	port, err := strconv.Atoi(portStr)
 	if err != nil || port < 1 || port > 65535 {
-		return config.UpstreamProxy{}, fmt.Errorf("invalid port %q in --mtproto-proxy", portStr)
+		return config.UpstreamProxy{}, errors.New("invalid upstream port")
 	}
-	if _, err := hex.DecodeString(secret); err != nil {
-		return config.UpstreamProxy{}, fmt.Errorf("invalid hex secret in --mtproto-proxy: %w", err)
+	if !validMTProtoSecret(secret) {
+		return config.UpstreamProxy{}, errors.New("invalid upstream secret")
 	}
 	return config.UpstreamProxy{Host: host, Port: port, Secret: secret}, nil
+}
+
+func validMTProtoSecret(secret string) bool {
+	decoded, err := hex.DecodeString(secret)
+	return err == nil && (len(decoded) == 16 || (len(decoded) >= 17 && (decoded[0] == 0xdd || decoded[0] == 0xee)))
 }
 
 type parsedArgs struct {
@@ -181,7 +186,7 @@ func parseArgs(args []string) (parsedArgs, error) {
 		}
 		decoded, err := hex.DecodeString(secretHex)
 		if err != nil {
-			return parsedArgs{}, fmt.Errorf("--secret: invalid hex: %w", err)
+			return parsedArgs{}, errors.New("--secret: invalid hex")
 		}
 		switch {
 		case len(decoded) == 16:
@@ -462,7 +467,7 @@ func main() {
 	}
 
 	if pa.mode == "mtproto" {
-		if pa.linkIP != "" {
+		if pa.linkIP != "" && os.Getenv("TG_WS_PROXY_HIDE_LINK") != "1" {
 			var secretDisplay string
 			if len(pa.secret) == 16 {
 				// Plain secret - advertise with dd prefix (padded intermediate mode).
