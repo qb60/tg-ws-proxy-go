@@ -1,0 +1,11 @@
+{
+	"admin/services/tg-ws-proxy-go": {
+		"title": "Telegram WS Proxy (Go)",
+		"order": 80,
+		"action": { "type": "view", "path": "tg-ws-proxy-go" },
+		"depends": {
+			"acl": [ "luci-app-tg-ws-proxy-go" ],
+			"uci": { "tg-ws-proxy-go": true }
+		}
+	}
+}

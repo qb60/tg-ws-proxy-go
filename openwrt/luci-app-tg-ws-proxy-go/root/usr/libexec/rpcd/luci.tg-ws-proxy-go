@@ -1,0 +1,61 @@
+#!/bin/sh
+
+[ "$1" = list ] && {
+	printf '%s\n' '{"status":{},"logs":{},"action":{"action":""}}'
+	exit 0
+}
+[ "$1" = call ] || exit 1
+
+. /usr/share/libubox/jshn.sh
+
+init=/etc/init.d/tg-ws-proxy-go
+
+apply_action() {
+	"$init" "$1" >/dev/null 2>&1 || return 1
+	case "$1" in
+		start|restart)
+			sleep 1
+			"$init" running >/dev/null 2>&1
+			;;
+	esac
+}
+
+json_init
+case "$2" in
+	status)
+		running=0
+		autostart=0
+		"$init" running >/dev/null 2>&1 && running=1
+		"$init" enabled >/dev/null 2>&1 && autostart=1
+		json_add_boolean running "$running"
+		json_add_boolean autostart "$autostart"
+		package=$(apk list --installed tg-ws-proxy-go 2>/dev/null)
+		package=${package%% *}
+		json_add_string version "${package#tg-ws-proxy-go-}"
+		;;
+	logs)
+		# procd tags captured output with the executable name and PID.
+		logs=$(logread -e '^tg-ws-proxy-go\(\[[0-9][0-9]*\]\)\{0,1\}:' | tail -n 100)
+		json_add_string logs "$logs"
+		;;
+	action)
+		# rpcd writes JSON to stdin and can keep the pipe open until we respond.
+		IFS= read -r request || [ -n "$request" ] || exit 1
+		json_load "$request" || exit 1
+		action=
+		json_get_var action action
+		json_init
+		case "$action" in
+			start|stop|restart|enable|disable)
+				if apply_action "$action"; then
+					json_add_boolean ok 1
+				else
+					json_add_boolean ok 0
+				fi
+				;;
+			*) json_add_boolean ok 0 ;;
+		esac
+		;;
+	*) exit 1 ;;
+esac
+json_dump

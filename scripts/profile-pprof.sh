@@ -79,8 +79,8 @@ detect_profile_bin() {
         printf '%s' "$BIN_PATH"
         return 0
     fi
-    if [ -x "./tg-ws-proxy" ]; then
-        printf '%s' "./tg-ws-proxy"
+    if [ -x "./build/tg-ws-proxy" ]; then
+        printf '%s' "./build/tg-ws-proxy"
         return 0
     fi
     return 1

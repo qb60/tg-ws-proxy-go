@@ -1,0 +1,13 @@
+{
+	"luci-app-tg-ws-proxy-go": {
+		"description": "Manage Telegram WS Proxy (Go)",
+		"read": {
+			"uci": [ "tg-ws-proxy-go" ],
+			"ubus": { "luci.tg-ws-proxy-go": [ "status", "logs" ] }
+		},
+		"write": {
+			"uci": [ "tg-ws-proxy-go" ],
+			"ubus": { "luci.tg-ws-proxy-go": [ "action" ] }
+		}
+	}
+}
