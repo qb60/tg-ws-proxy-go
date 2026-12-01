@@ -106,7 +106,7 @@ jobs:
           - asset: tg-ws-proxy-linux-386
             goos: linux
             goarch: "386"
-            file_match: "Intel 80386"
+            file_match: "Intel (80386|i386)"
           - asset: tg-ws-proxy-linux-riscv64
             goos: linux
             goarch: riscv64
@@ -175,7 +175,7 @@ jobs:
         run: |
           test -s "$OUTPUT"
           file "$OUTPUT" | tee /tmp/file-output.txt
-          grep -q "$FILE_MATCH" /tmp/file-output.txt
+          grep -Eq "$FILE_MATCH" /tmp/file-output.txt
           if [ "$ELF_CHECK" != "false" ]; then
             if readelf -l "$OUTPUT" | grep -q "Requesting program interpreter"; then
               echo "dynamic loader detected in $OUTPUT"
